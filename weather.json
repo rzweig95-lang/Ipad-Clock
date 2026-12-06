@@ -1,23 +1,23 @@
 {
   "location": "Valencia, PA",
-  "temp": 50,
+  "temp": 56,
   "desc": "Overcast",
-  "high": 58,
+  "high": 60,
   "low": 48,
   "days": [
     {
       "name": "Mon",
-      "high": 57,
-      "low": 33
+      "high": 59,
+      "low": 32
     },
     {
       "name": "Tue",
       "high": 46,
-      "low": 30
+      "low": 29
     },
     {
       "name": "Wed",
-      "high": 44,
+      "high": 45,
       "low": 30
     }
   ]
