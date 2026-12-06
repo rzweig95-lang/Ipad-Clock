@@ -1,1 +1,52 @@
+name: Update weather and deploy dashboard
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/configure-pages@v5
+      - name: Prepare dashboard and fetch weather
+        shell: bash
+        run: |
+          mkdir -p _site
+          cp index.html _site/
+          for file in icon.png test.html standalone-test.html; do
+            if [ -f "$file" ]; then cp "$file" _site/; fi
+          done
+          curl --fail --silent --show-error --retry 3 --max-time 30 'https://api.open-meteo.com/v1/forecast?latitude=40.67&longitude=-79.99&current=temperature_2m,apparent_temperature,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,weather_code&temperature_unit=fahrenheit&timezone=America%2FNew_York&forecast_days=7' -o /tmp/weather.json
+          python3 - <<'PY'
+          import json, time
+          from pathlib import Path
+          data = json.loads(Path('/tmp/weather.json').read_text())
+          assert not data.get('error'), data
+          for key in ('temperature_2m', 'apparent_temperature', 'weather_code', 'is_day'):
+              assert isinstance(data['current'][key], (int, float)), key
+          for key in ('time', 'temperature_2m_max', 'temperature_2m_min', 'weather_code'):
+              assert len(data['daily'][key]) >= 6, key
+          data['fetched_at_ms'] = int(time.time() * 1000)
+          Path('_site/weather.json').write_text(json.dumps(data))
+          PY
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
 
